@@ -3,200 +3,248 @@
 <head>
 <meta charset="UTF-8">
 <title>Secure Anonymous Chat</title>
+
+<!-- QR CODE GENERATOR -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
 <style>
-body{background:#0d0d0d;color:#fff;font-family:Arial;margin:0;padding:0;height:100vh;display:flex;flex-direction:column;}
-#header{background:#1b1b1b;padding:18px;text-align:center;font-size:20px;font-weight:bold;border-bottom:1px solid #333;}
-#statusBar{text-align:center;padding:5px;font-size:13px;color:#0b84ff;}
-#setup{padding:20px;flex:1;}
-input,button{width:100%;padding:12px;margin:8px 0;border-radius:6px;border:none;font-size:15px;}
-button{background:#0b84ff;color:white;cursor:pointer;}
-#chatUI{flex:1;display:none;flex-direction:column;}
-#roomInfo{padding:12px;background:#151515;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;}
-#chatBox{flex:1;padding:15px;overflow-y:auto;}
-.msg{max-width:75%;padding:10px;border-radius:10px;margin-bottom:12px;word-wrap:break-word;animation:fadeIn .2s;}
-.me{background:#0b84ff;align-self:flex-end;}
-.them{background:#2e2e2e;align-self:flex-start;}
-.timestamp{font-size:11px;color:#aaa;margin-top:4px;display:block;}
-#typingIndicator{padding:10px;color:#0b84ff;display:none;}
-#footer{display:flex;padding:10px;background:#1b1b1b;border-top:1px solid #333;}
-#messageInput{flex:1;padding:12px;border-radius:6px;border:none;}
-#sendButton{width:80px;margin-left:10px;background:#0b84ff;border-radius:6px;}
-#fileInput{display:none;}
-#fileButton{width:50px;margin-right:10px;background:#444;}
-#qrPopup{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;flex-direction:column;z-index:9999;}
+    body{background:#0d0d0d;color:#fff;font-family:Arial;margin:0;padding:0;height:100vh;display:flex;flex-direction:column;}
+    #header{background:#1b1b1b;padding:18px;text-align:center;font-size:20px;font-weight:bold;border-bottom:1px solid #333;}
+    #statusBar{text-align:center;padding:5px;font-size:13px;color:#0b84ff;}
+    #setup{padding:20px;flex:1;}
+    input,button{width:100%;padding:12px;margin:8px 0;border-radius:6px;border:none;font-size:15px;}
+    button{background:#0b84ff;color:white;cursor:pointer;}
+    #chatUI{flex:1;display:none;flex-direction:column;}
+    #roomInfo{padding:12px;background:#151515;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;}
+    #chatBox{flex:1;padding:15px;overflow-y:auto;}
+    .msg{max-width:75%;padding:10px;border-radius:10px;margin-bottom:12px;word-wrap:break-word;animation:fadeIn .2s;}
+    .me{background:#0b84ff;align-self:flex-end;}
+    .them{background:#2e2e2e;align-self:flex-start;}
+    .timestamp{font-size:11px;color:#aaa;margin-top:4px;display:block;}
+    #typingIndicator{padding:10px;color:#0b84ff;display:none;}
+    #footer{display:flex;padding:10px;background:#1b1b1b;border-top:1px solid #333;}
+    #messageInput{flex:1;padding:12px;border-radius:6px;border:none;}
+    #sendButton{width:80px;margin-left:10px;background:#0b84ff;border-radius:6px;}
+    #fileInput{display:none;}
+    #fileButton{width:50px;margin-right:10px;background:#444;}
+    #qrPopup{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;flex-direction:column;z-index:9999;}
 </style>
 </head>
+
 <body>
+
 <div id="header">🔒 Secure Anonymous Chat</div>
 <div id="statusBar">Offline</div>
+
 <div id="setup">
-<button onclick="createRoom()">Create New Room</button><hr>
-<input id="joinRoomId" placeholder="Enter Room ID to Join">
-<button onclick="joinRoom()">Join Room</button>
+    <button onclick="createRoom()">Create New Room</button>
+    <hr>
+    <input id="joinRoomId" placeholder="Enter Room ID to Join">
+    <button onclick="joinRoom()">Join Room</button>
 </div>
+
 <div id="chatUI">
-<div id="roomInfo">
-<div id="roomText"></div>
-<button onclick="showQR()">QR Invite</button>
+    <div id="roomInfo">
+        <div id="roomText"></div>
+        <button onclick="showQR()">QR Invite</button>
+    </div>
+
+    <div id="chatBox"></div>
+
+    <div id="typingIndicator">Stranger is typing…</div>
+
+    <div id="footer">
+        <button id="fileButton" onclick="document.getElementById('fileInput').click();">📎</button>
+        <input id="fileInput" type="file" onchange="handleFile(this.files[0])" />
+        <input id="messageInput" placeholder="Type message..." oninput="sendTyping()" />
+        <button id="sendButton" onclick="sendMessage()">Send</button>
+    </div>
 </div>
-<div id="chatBox"></div>
-<div id="typingIndicator">Stranger is typing…</div>
-<div id="footer">
-<button id="fileButton" onclick="document.getElementById('fileInput').click();">📎</button>
-<input id="fileInput" type="file" onchange="handleFile(this.files[0])" />
-<input id="messageInput" placeholder="Type message..." oninput="sendTyping()" />
-<button id="sendButton" onclick="sendMessage()">Send</button>
-</div>
-</div>
+
 <div id="qrPopup">
-<canvas id="qrCanvas"></canvas>
-<button onclick="closeQR()" style="margin-top:20px;padding:10px 20px;background:#0b84ff;border:none;border-radius:6px;">Close</button>
+    <canvas id="qrCanvas"></canvas>
+    <button onclick="closeQR()" style="margin-top:20px;padding:10px 20px;background:#0b84ff;border:none;border-radius:6px;">Close</button>
 </div>
+
 <script>
-async function generateKey(){return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));}
-async function importKey(str){return crypto.subtle.importKey("raw",Uint8Array.from(atob(str),c=>c.charCodeAt(0)),"AES-GCM",false,["encrypt","decrypt"]);}
-
-async function encrypt(data){
-const iv=crypto.getRandomValues(new Uint8Array(12));
-const bytes=data instanceof Uint8Array?data:new TextEncoder().encode(data);
-const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes);
-return JSON.stringify({iv:btoa(String.fromCharCode(...iv)),data:btoa(String.fromCharCode(...new Uint8Array(encrypted)))});
+// ===== CRYPTO =====
+async function generateKey() {
+    return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
 }
 
-async function decrypt(payload){
-const obj=JSON.parse(payload);
-const iv=Uint8Array.from(atob(obj.iv),c=>c.charCodeAt(0));
-const data=Uint8Array.from(atob(obj.data),c=>c.charCodeAt(0));
-const decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,data);
-return new Uint8Array(decrypted);
+async function importKey(str) {
+    return crypto.subtle.importKey("raw", Uint8Array.from(atob(str), c=>c.charCodeAt(0)), "AES-GCM", false, ["encrypt","decrypt"]);
 }
 
-let key,keyStr,roomId,username,ws,typingTimeout;
-
-async function createRoom(){
-username=prompt("Enter username:");
-roomId=crypto.randomUUID();
-keyStr=await generateKey();
-key=await importKey(keyStr);
-startChat();
+async function encrypt(data) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = data instanceof Uint8Array ? data : new TextEncoder().encode(data);
+    const encrypted = await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, bytes);
+    return JSON.stringify({
+        iv: btoa(String.fromCharCode(...iv)),
+        data: btoa(String.fromCharCode(...new Uint8Array(encrypted)))
+    });
 }
 
-async function joinRoom(){
-username=prompt("Enter username:");
-roomId=joinRoomId.value.trim();
-keyStr=prompt("Enter room key:");
-key=await importKey(keyStr);
-startChat();
+async function decrypt(payload) {
+    const obj = JSON.parse(payload);
+    const iv = Uint8Array.from(atob(obj.iv), c=>c.charCodeAt(0));
+    const data = Uint8Array.from(atob(obj.data), c=>c.charCodeAt(0));
+    return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, data));
 }
 
-function startChat(){
-setup.style.display="none";
-chatUI.style.display="flex";
-roomText.innerHTML=`Room: <b>${roomId}</b><br>Key: <b>${keyStr}</b>`;
-connectWS();
+// ===== GLOBALS =====
+let key, keyStr, roomId, username, ws, typingTimeout;
+
+// ===== ROOM SETUP =====
+async function createRoom() {
+    username = prompt("Enter username:");
+    roomId = crypto.randomUUID();
+    keyStr = await generateKey();
+    key = await importKey(keyStr);
+    startChat();
 }
 
-function connectWS(){
-ws=new WebSocket("wss://secure-chat-server-0t9k.onrender.com");
-
-ws.onopen=()=>{
-statusBar.innerHTML="Online";
-ws.send(JSON.stringify({type:"join",roomId,username}));
-};
-
-ws.onmessage=async(ev)=>{
-const packet=JSON.parse(ev.data);
-
-if(packet.type==="msg"){
-const text=new TextDecoder().decode(await decrypt(packet.data));
-appendMessage(packet.username,text,false);
+async function joinRoom() {
+    username = prompt("Enter username:");
+    roomId = joinRoomId.value.trim();
+    keyStr = prompt("Enter room key:");
+    key = await importKey(keyStr);
+    startChat();
 }
 
-if(packet.type==="file"){
-const bytes=await decrypt(packet.data);
-const blob=new Blob([bytes],{type:packet.mime});
-const url=URL.createObjectURL(blob);
-appendFileMessage(packet.username,packet.filename,url,false);
+function startChat() {
+    setup.style.display = "none";
+    chatUI.style.display = "flex";
+    roomText.innerHTML = `Room: <b>${roomId}</b><br>Key: <b>${keyStr}</b>`;
+    connectWS();
 }
 
-if(packet.type==="typing") showTyping();
-if(packet.type==="online") statusBar.innerHTML=`${packet.username} joined`;
-if(packet.type==="offline") statusBar.innerHTML=`${packet.username} left`;
-};
+// ===== WEBSOCKET =====
+function connectWS() {
+    ws = new WebSocket("wss://secure-chat-server-0t9k.onrender.com");
+
+    ws.onopen = () => {
+        statusBar.innerHTML = "Online";
+        ws.send(JSON.stringify({ type:"join", roomId, username }));
+    };
+
+    ws.onmessage = async (ev) => {
+        const packet = JSON.parse(ev.data);
+
+        if (packet.type === "msg") {
+            const text = new TextDecoder().decode(await decrypt(packet.data));
+            appendMessage(packet.username, text, false);
+        }
+
+        if (packet.type === "file") {
+            const bytes = await decrypt(packet.data);
+            const blob = new Blob([bytes], { type: packet.mime });
+            const url = URL.createObjectURL(blob);
+            appendFileMessage(packet.username, packet.filename, url, false);
+        }
+
+        if (packet.type === "typing") showTyping();
+        if (packet.type === "online") statusBar.innerHTML = `${packet.username} joined`;
+        if (packet.type === "offline") statusBar.innerHTML = `${packet.username} left`;
+    };
 }
 
-async function sendMessage(){
-const text=messageInput.value.trim();
-if(!text) return;
-const encrypted=await encrypt(text);
-ws.send(JSON.stringify({type:"msg",roomId,username,data:encrypted}));
-appendMessage("You",text,true);
-messageInput.value="";
+// ===== SEND MESSAGE =====
+async function sendMessage() {
+    const text = messageInput.value.trim();
+    if (!text) return;
+
+    const encrypted = await encrypt(text);
+
+    ws.send(JSON.stringify({
+        type: "msg",
+        roomId,
+        username,
+        data: encrypted
+    }));
+
+    appendMessage("You", text, true);
+    messageInput.value = "";
 }
 
-async function handleFile(file){
-if(!file) return;
-const buf=new Uint8Array(await file.arrayBuffer());
-const encrypted=await encrypt(buf);
+// ===== FILE SENDING =====
+async function handleFile(file) {
+    if (!file) return;
 
-ws.send(JSON.stringify({
-type:"file",
-roomId,
-username,
-filename:file.name,
-mime:file.type||"application/octet-stream",
-data:encrypted
-}));
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const encrypted = await encrypt(buf);
 
-appendFileMessage("You",file.name,"(encrypted file sent)",true);
+    ws.send(JSON.stringify({
+        type: "file",
+        roomId,
+        username,
+        filename: file.name,
+        mime: file.type || "application/octet-stream",
+        data: encrypted
+    }));
+
+    appendFileMessage("You", file.name, "(encrypted file sent)", true);
 }
 
-function appendMessage(sender,text,mine){
-const div=document.createElement("div");
-div.className="msg "+(mine?"me":"them");
-const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-div.innerHTML=`<b>${sender}</b><br>${text}<br><span class='timestamp'>${time}</span>`;
-chatBox.appendChild(div);
-chatBox.scrollTop=chatBox.scrollHeight;
+// ===== UI =====
+function appendMessage(sender, text, mine) {
+    const div = document.createElement("div");
+    div.className = "msg " + (mine ? "me" : "them");
+    const time = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+    div.innerHTML = `<b>${sender}</b><br>${text}<br><span class='timestamp'>${time}</span>`;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-function appendFileMessage(sender,name,link,mine){
-const div=document.createElement("div");
-div.className="msg "+(mine?"me":"them");
-const time=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-div.innerHTML=`<b>${sender}</b><br>📎 <a href='${link}' download='${name}'>${name}</a><br><span class='timestamp'>${time}</span>`;
-chatBox.appendChild(div);
-chatBox.scrollTop=chatBox.scrollHeight;
+function appendFileMessage(sender, name, link, mine) {
+    const div = document.createElement("div");
+    div.className = "msg " + (mine ? "me" : "them");
+    const time = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+    div.innerHTML = `<b>${sender}</b><br>📎 <a href='${link}' download='${name}'>${name}</a><br><span class='timestamp'>${time}</span>`;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-function sendTyping(){ws.send(JSON.stringify({type:"typing",roomId,username}));}
-function showTyping(){
-typingIndicator.style.display="block";
-clearTimeout(typingTimeout);
-typingTimeout=setTimeout(()=>typingIndicator.style.display="none",1200);
+// ===== TYPING =====
+function sendTyping() {
+    ws.send(JSON.stringify({ type:"typing", roomId, username }));
 }
 
-function showQR(){
-const payload=btoa(JSON.stringify({room:roomId,key:keyStr}));
-new QRious({element:qrCanvas,value:payload,size:300,level:"H"});
-qrPopup.style.display="flex";
+function showTyping() {
+    typingIndicator.style.display = "block";
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => typingIndicator.style.display="none", 1200);
 }
-function closeQR(){qrPopup.style.display="none";}
 
-const params=new URLSearchParams(window.location.search);
-if(params.has("qr")) autoJoin(params.get("qr"));
+// ===== QR INVITE =====
+function showQR() {
+    const payload = btoa(JSON.stringify({ room: roomId, key: keyStr }));
+    new QRious({ element: qrCanvas, value: payload, size: 300, level: "H" });
+    qrPopup.style.display = "flex";
+}
 
-async function autoJoin(encoded){
-try{
-const decoded=JSON.parse(atob(encoded));
-username=prompt("Enter username:");
-roomId=decoded.room;
-keyStr=decoded.key;
-key=await importKey(keyStr);
-startChat();
-}catch(e){alert("Invalid QR invite");}
+function closeQR() {
+    qrPopup.style.display = "none";
+}
+
+// ===== AUTO JOIN VIA ?qr= =====
+const params = new URLSearchParams(window.location.search);
+if (params.has("qr")) autoJoin(params.get("qr"));
+
+async function autoJoin(encoded) {
+    try {
+        const decoded = JSON.parse(atob(encoded));
+        username = prompt("Enter username:");
+        roomId = decoded.room;
+        keyStr = decoded.key;
+        key = await importKey(keyStr);
+        startChat();
+    } catch {
+        alert("Invalid QR invite");
+    }
 }
 </script>
+
 </body>
 </html>
